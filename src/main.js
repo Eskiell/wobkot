@@ -93,4 +93,7 @@ async function main() {
 }
 
 logger.init();
-main();
+document.getElementById('start').addEventListener('click', (event) => {
+  event.currentTarget.disabled = true;
+  main();
+});
