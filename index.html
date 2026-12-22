@@ -10,6 +10,7 @@
       body {
         display: flex;
         flex-direction: column;
+        justify-content: center;
         background-color: #131416;
       }
       #start {
@@ -18,8 +19,10 @@
         padding: 10px 16px;
       }
       #console {
+        position: absolute;
+        top: calc(50% + 32px);
+        bottom: 0;
         width: 100%;
-        flex: 1;
         min-height: 0;
         margin: 0;
         padding: 20px;
@@ -31,11 +34,32 @@
         color: #c1c2c5;
       }
     </style>
-    <script src="src/main.js" defer></script>
     <title>wobkot</title>
   </head>
   <body>
     <button id="start" type="button">Start Jailbreak</button>
     <pre id="console"></pre>
+    <script>
+      (function () {
+        function load_main() {
+          const script = document.createElement('script');
+          script.src = 'src/main.js';
+          document.head.appendChild(script);
+        }
+
+        const firmware = /PlayStation\s+5[/ ](\d+)\.(\d+)/.exec(navigator.userAgent);
+        if (firmware && Number(firmware[1]) === 14 && Number.parseInt(firmware[2], 16) <= 0x23) {
+          document.getElementById('start').addEventListener('click', (event) => {
+            event.currentTarget.disabled = true;
+            const base = document.createElement('base');
+            base.href = 'src/ps5/1400-1423/';
+            document.head.appendChild(base);
+            load_main();
+          });
+        } else {
+          load_main();
+        }
+      })();
+    </script>
   </body>
 </html>
