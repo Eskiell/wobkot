@@ -75,7 +75,7 @@ async function main() {
   version.init();
 
   if (version.console === 5 && version.major === 14 && version.minor >= 0x00 && version.minor <= 0x23) {
-    window.location.replace('https://github.com/Eskiell/ps5-1400-1423');
+    window.location.replace('https://eskiell.github.io/ps5-1400-1423/');
     return;
   }
 
