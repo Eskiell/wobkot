@@ -9,4 +9,5 @@
 - place payloads based on console:
   - for ps5: `elfldr.elf` and `kexp.bin` in `src/ps5` folder.
   - for ps4: `payload.bin` in `src/ps4` folder.
-- Open the published GitHub Pages site in the console web browser.
+- `py host.py`
+- open console web browser and type `https://{PC_IP}`
