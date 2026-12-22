@@ -121,7 +121,7 @@ async function main() {
 
   show_success();
   logger.info(`pid = ${result.verdict}`);
-  window.location.replace(new URL('../../../payloads.html', document.baseURI).href);
+  await load_script('src/payloads.js');
 }
 //#endregion
 

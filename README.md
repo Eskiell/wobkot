@@ -9,19 +9,20 @@
 - place payloads based on console:
   - for ps5: `elfldr.elf` and `kexp.bin` in `src/ps5` folder.
   - for ps4: `payload.bin` in `src/ps4` folder.
-- `py host.py`
-- open console web browser and type `https://{PC_IP}`
+- Open the published GitHub Pages site in the console web browser.
 
 ## Payload selection after the PS5 14.xx jailbreak
 
-After a successful jailbreak, the browser opens `payloads.html`. Select the
-payloads to send and choose **Send selected**. Nothing is sent automatically.
+GitHub Pages is supported. After the jailbreak, the payload selection page opens
+inside the active console session. Select payloads and choose **Send selected**;
+nothing is sent automatically. No Python server or sending API is required.
 
-Run the updated `host.py` on a computer reachable from the PS5. It streams the
-selected files to the console's elfldr on TCP port 9021, using the address of
-the browser connecting to the server. The payload bytes stay off the browser's
-JavaScript heap. This requires a direct connection to `host.py`; static hosting
-does not provide the sending API.
+The session stays alive behind the selection page because navigating away would
+lose the native sender. Refreshing or opening `payloads.html` directly does not
+preserve that session; use the link on that page to run the jailbreak again.
 
-Place additional ELF payloads in `src/ps5` beside `pldmgr.elf`. The page lists
-valid ELF files from that directory, excluding the bootstrap `elfldr.elf`.
+The catalog is the static `payloads.json` file. To add a payload, place its ELF
+in the repository and add an entry with `name` and a relative `file` path. The
+included entry uses the existing `src/ps5/pldmgr.elf` without duplicating it.
+Payloads are downloaded only when selected for sending, and read in 16 KiB
+slices for transmission to elfldr at `127.0.0.1:9021`.
