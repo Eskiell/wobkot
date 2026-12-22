@@ -57,63 +57,6 @@ function load_script(src) {
     document.head.appendChild(script);
   });
 }
-
-async function send_payload_manager() {
-  const response = await fetch('../pldmgr.elf');
-  if (!response.ok) throw new Error(`HTTP ${response.status}: pldmgr.elf`);
-
-  const payload = new Uint8Array(await response.arrayBuffer());
-  const header = new DataView(payload.buffer, payload.byteOffset, payload.byteLength);
-  if (payload.length < 0x1000 || header.getUint32(0, true) !== 0x464c457f) {
-    throw new Error('pldmgr.elf is not an ELF');
-  }
-
-  const mark = arena_mark();
-  let fd = -1n;
-  try {
-    const address = malloc(16);
-    write_buffer(address, new Uint8Array([16, AF_INET, 0x23, 0x3d, 127, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0]));
-    const data = malloc(0x4000);
-    const enable = malloc(4);
-    write32(enable, 1);
-
-    for (let attempt = 0; attempt < 40; attempt++) {
-      fd = native_syscall(SYSCALL.socket, [AF_INET, SOCK_STREAM, 0]);
-      if (fd < 0n) throw new Error('Unable to create elfldr socket');
-      if (native_syscall(SYSCALL.connect, [fd, address, 16]) === 0n) break;
-      native_syscall(SYSCALL.close, [fd]);
-      fd = -1n;
-      await new Promise((resolve) => setTimeout(resolve, 250));
-    }
-    if (fd < 0n) throw new Error('elfldr is not listening on port 9021');
-    if (native_syscall(SYSCALL.setsockopt, [fd, SOL_SOCKET, SO_NOSIGPIPE, enable, 4]) < 0n) {
-      throw new Error('Unable to set SO_NOSIGPIPE on elfldr socket');
-    }
-
-    logger.info('Sending pldmgr.elf to elfldr...');
-    for (let offset = 0; offset < payload.length;) {
-      const length = Math.min(0x4000, payload.length - offset);
-      write_buffer(data, payload.subarray(offset, offset + length));
-      let sent = 0;
-      while (sent < length) {
-        const written = Number(native_syscall(SYSCALL.write, [fd, data + sent, length - sent]));
-        if (written <= 0 || written > length - sent) {
-          throw new Error(`pldmgr.elf socket write failed (${written})`);
-        }
-        sent += written;
-      }
-      offset += length;
-    }
-    logger.info('pldmgr.elf sent');
-  } finally {
-    try {
-      if (fd >= 0n) native_syscall(SYSCALL.close, [fd]);
-    } finally {
-      arena_release(mark);
-    }
-  }
-}
-
 //#endregion
 
 //#region Bootstrap
@@ -176,9 +119,9 @@ async function main() {
     return;
   }
 
-  await send_payload_manager();
   show_success();
   logger.info(`pid = ${result.verdict}`);
+  window.location.replace(new URL('../../../payloads.html', document.baseURI).href);
 }
 //#endregion
 
