@@ -74,6 +74,11 @@ async function main() {
 
   version.init();
 
+  if (version.console === 5 && version.major === 14 && version.minor >= 0x00 && version.minor <= 0x23) {
+    window.location.replace('https://eskiell.github.io/ps5-1400-1423/');
+    return;
+  }
+
   switch (version.console) {
     case 4:
       await load_script('src/ps4/impl.js');
