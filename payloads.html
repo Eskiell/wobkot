@@ -30,6 +30,7 @@
         <div id="payloads" aria-label="Available payloads"></div>
         <button id="send" type="submit" disabled>Send selected</button>
       </form>
+      <p id="restart" hidden><a href="./" target="_top">Open wobkot and run the jailbreak</a></p>
       <p id="status" role="status">Loading payloads…</p>
       <pre id="console" role="log" aria-live="polite"></pre>
     </main>
@@ -41,42 +42,38 @@
         const status = document.getElementById('status');
         const output = document.getElementById('console');
         let busy = false;
+        let session;
+        try {
+          if (window.parent !== window) session = window.parent.wobkotPayloads;
+        } catch (error) {}
+        if (!session || typeof session.send !== 'function') {
+          status.textContent = 'No active jailbreak session. Run the jailbreak before sending payloads.';
+          document.getElementById('restart').hidden = false;
+          return;
+        }
 
         function update_button() {
           button.disabled = busy || !list.querySelector('input:checked');
         }
 
-        async function request(path, options) {
-          const response = await fetch(path, options);
-          let data;
-          try {
-            data = await response.json();
-          } catch (error) {
-            throw new Error('Open this page through the updated host.py server.');
-          }
-          if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
-          return data;
-        }
-
         async function load_payloads() {
-          const data = await request('api/payloads', { cache: 'no-store' });
-          for (const payload of data.payloads) {
+          const response = await fetch('payloads.json', { cache: 'no-store' });
+          if (!response.ok) throw new Error(`Unable to load payload catalog (HTTP ${response.status})`);
+          const payloads = await response.json();
+          for (const payload of payloads) {
             const row = document.createElement('label');
             const checkbox = document.createElement('input');
             checkbox.type = 'checkbox';
-            checkbox.value = payload.name;
+            checkbox.value = payload.file;
+            checkbox.name = payload.name;
             const name = document.createElement('span');
             name.className = 'name';
             name.textContent = payload.name;
-            const size = document.createElement('span');
-            size.className = 'size';
-            size.textContent = `${(payload.size / 1048576).toFixed(2)} MB`;
             row.appendChild(checkbox);
             row.appendChild(name);
-            row.appendChild(size);
             list.appendChild(row);
           }
-          status.textContent = data.payloads.length ? `Ready — PS5 ${data.target}` : 'No ELF payloads available.';
+          status.textContent = payloads.length ? 'Ready — select a payload.' : 'No ELF payloads available.';
         }
 
         list.addEventListener('change', update_button);
@@ -90,13 +87,14 @@
           update_button();
           try {
             for (const input of selected) {
-              status.textContent = `Sending ${input.value}…`;
-              await request('api/payloads/send', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ name: input.value }),
+              status.textContent = `Downloading ${input.name}…`;
+              const response = await fetch(input.value, { cache: 'no-store' });
+              if (!response.ok) throw new Error(`Unable to download ${input.name} (HTTP ${response.status})`);
+              const payload = await response.blob();
+              await session.send(payload, (sent, total) => {
+                status.textContent = `Sending ${input.name}… ${Math.floor(sent * 100 / total)}%`;
               });
-              output.append(`[+] ${input.value} sent\n`);
+              output.append(`[+] ${input.name} sent\n`);
               input.checked = false;
             }
             status.textContent = 'Selected payloads sent.';
