@@ -5,7 +5,7 @@ Updated userland to use newer JSC bugs.
 | Console | Supported firmwares |
 |:---------:|:---------------------:|
 | PS4 | 9.00 - 14.02 |
-| PS5 | 3.00 - 13.60 |
+| PS5 | 3.00 - 14.23 |
 
 # How to use
 
